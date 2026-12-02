@@ -25,3 +25,7 @@ replay_pid*
 
 # build
 .mirror-manifest
+
+# Artefatos gerados localmente (banco SQLite via Flyway e build Maven)
+/calculadora/
+/target/
