@@ -13,7 +13,7 @@ Sistema interno para simular o preço de venda de 2027 sob a Reforma Tributária
 ## Repositórios
 
 - **Este repo (`calculadora-rtc-regime-regular`, fork Tekweld):** motor de cálculo Java (API da Receita) + documentação (`docs/API-RECEITA.md`, `docs/ARQUITETURA.md`). Alterações no código Java devem ser mínimas e justificadas (ex.: CORS).
-- **Frontend: repositório próprio `boxer-precificacao-2027`** na organização Tekweld (padrão Boxer: um sistema por repo), GitHub Pages na `main`, raiz. *A criar, com confirmação do usuário.*
+- **Frontend: repositório próprio `boxer-precificacao-2027`** na organização Tekweld (padrão Boxer: um sistema por repo), projeto na Vercel ligado ao repo (deploy da `main`). *A criar, com confirmação do usuário.*
 
 ## Padrão obrigatório Boxer
 
@@ -31,7 +31,7 @@ Sistema interno para simular o preço de venda de 2027 sob a Reforma Tributária
 
 **Segurança:** nada de `localStorage`/`sessionStorage` para dados sensíveis; nenhuma credencial/token/senha no código ou nos commits.
 
-**Hospedagem do frontend:** GitHub Pages (branch `main`, raiz).
+**Hospedagem do frontend:** Vercel, com deploy automático a partir do GitHub (branch `main`). *Novo padrão Boxer: GitHub (código) + Vercel (frontend) + Supabase (banco/auth). Substitui o GitHub Pages dos padrões antigos.*
 
 **Visual:**
 ```css
