@@ -42,3 +42,46 @@ API da Receita (Java 25, Spring Boot, SQLite somente leitura)  ← hospedagem a 
 - Escolher a opção de hospedagem.
 - Criar o repositório `boxer-precificacao-2027` (frontend) e o projeto Supabase dedicado.
 - Só então: Dockerfile + ajuste de CORS neste fork e primeiro deploy (com sua aprovação explícita para qualquer recurso pago).
+
+---
+
+## Decisão: Google Cloud Run (conta já criada pelo usuário)
+
+Frontend na Vercel (padrão Boxer: GitHub + Vercel + Supabase) → API da Receita em container no Cloud Run.
+
+### Já preparado neste repositório (testado localmente, sem Docker)
+
+- `server.port: ${PORT:8080}` — o Cloud Run define `PORT`.
+- `CorsConfig` — origens permitidas via variável `CORS_ORIGENS` (separadas por vírgula; vazio = nenhuma). Testado: origem permitida recebe `Access-Control-Allow-Origin`; outra origem recebe 403 no preflight.
+- `Dockerfile` (2 estágios: Flyway gera o banco + Maven empacota; imagem final JRE 25, usuário sem privilégios) e `.dockerignore`.
+- ⚠️ **O `Dockerfile` ainda não foi testado**: o ambiente de desenvolvimento não tem daemon Docker. O primeiro build real será no Cloud Build; pode exigir ajuste.
+
+### Deploy (executado pelo usuário, no Cloud Shell ou na máquina com `gcloud` logado — NÃO executado pelo assistente)
+
+Pré-requisitos: projeto GCP com faturamento ativo; APIs Cloud Run, Cloud Build e Artifact Registry habilitadas (o `gcloud` oferece habilitar no primeiro deploy).
+
+```bash
+gcloud run deploy boxer-api-receita \
+  --source . \
+  --region southamerica-east1 \
+  --memory 1Gi --cpu 1 --cpu-boost \
+  --min-instances 0 --max-instances 2 \
+  --allow-unauthenticated \
+  --set-env-vars CORS_ORIGENS=https://SEU-APP.vercel.app
+```
+
+- `--min-instances 0`: custo ~zero quando ocioso; a 1ª chamada após inatividade leva alguns segundos (partida da JVM). Trocar para `1` elimina a espera, com custo mensal fixo maior.
+- `--allow-unauthenticated`: necessário para o navegador chamar a API diretamente. Como a API é aberta, o endurecimento futuro é um proxy autenticado (função Vercel ou Supabase Edge Function validando o JWT) com a API privada.
+- Memória: 1 GiB é o ponto de partida; subir para 2 GiB se houver falta de memória.
+- `CORS_ORIGENS`: usar o domínio real da Vercel (e o domínio próprio, se houver). Para testar localmente, incluir `http://localhost:PORTA`.
+- Após o deploy, a URL (`https://boxer-api-receita-xxxx.southamerica-east1.run.app`) vira a constante `API_URL` do frontend.
+
+### Validação pós-deploy
+
+1. `GET {URL}/api/calculadora/dados-abertos/versao` → versão da API/banco.
+2. `POST {URL}/api/calculadora/regime-geral` com o produto de teste (NCM 83111000, base 1000) → CBS 112,00 / IBS 1,00 com as alíquotas de teste.
+3. Chamada de uma origem não listada deve falhar no navegador (CORS).
+
+### Atualização futura
+
+Sincronizar o fork com o upstream da Receita e reexecutar o deploy (o Dockerfile regera o banco a cada build).

@@ -4,6 +4,8 @@ info:
 
 application:
   module: api-regime-geral
+  cors:
+    origens: ${CORS_ORIGENS:}
   db:
     filename: calculadora-pro.db
   ibs:
@@ -79,7 +81,7 @@ logging:
           rtc: INFO
           
 server:
-  port: 8080
+  port: ${PORT:8080}
   servlet:
     context-path: /api
   tomcat:

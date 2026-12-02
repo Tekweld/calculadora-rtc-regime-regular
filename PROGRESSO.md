@@ -6,7 +6,8 @@
 
 - [x] **Etapa 0:** API da Receita executada com Java 25 (v1.7.3, banco V0074); cálculo de teste com NCM 83111000 ok; contrato em `docs/API-RECEITA.md`.
 - [x] **Etapa 1 (definição):** respostas do usuário registradas abaixo; `CLAUDE.md` criado.
-- [x] Proposta de arquitetura/hospedagem em `docs/ARQUITETURA.md` (aguarda decisão; nada foi criado/contratado).
+- [x] Arquitetura em `docs/ARQUITETURA.md`; decisão: API no Cloud Run, frontend na Vercel.
+- [x] Preparação para o Cloud Run: porta via `PORT`, CORS por `CORS_ORIGENS` (testado), `Dockerfile` (não testado: sem Docker aqui).
 
 ## Definições do usuário (Etapa 1)
 
@@ -48,7 +49,7 @@ preço = custo × (1 + markup) / (1 − soma das alíquotas embutidas no preço)
 
 ## Decisões abertas (aguardam o usuário)
 
-- [ ] Onde hospedar a API (ver `docs/ARQUITETURA.md`).
+- [x] Hospedagem da API: **Google Cloud Run** (conta do usuário já criada). Deploy ainda NÃO feito — aguarda o usuário rodar o comando de `docs/ARQUITETURA.md`.
 - [ ] Criar repositório `boxer-precificacao-2027` (frontend, GitHub Pages) na organização Tekweld.
 - [ ] Criar projeto Supabase `boxer-precificacao-2027` (pode haver custo conforme o plano).
 
