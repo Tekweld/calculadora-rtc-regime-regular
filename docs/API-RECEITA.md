@@ -2,24 +2,28 @@
 
 Resumo para o sistema **boxer-precificacao-2027**. Fonte: README, `docs/exemplos.md`, controllers e DTOs em `src/main/java/br/gov/serpro/rtc/api`.
 
-> **Status da validação:** o contrato abaixo foi **lido do código**. A API **ainda não foi executada** neste ambiente (falta Java 25; ver "Pré-requisitos e bloqueios"). Os exemplos de resposta vêm do `docs/exemplos.md` da Receita, não de uma execução nossa.
+> **Status da validação:** o contrato foi lido do código e a API **foi executada** com Java 25 (versão 1.7.3, banco V0074). O exemplo "Execução real" abaixo é saída real; o exemplo seguinte vem do `docs/exemplos.md` da Receita.
 
 ## Pré-requisitos e bloqueios
 
 | Item | Exigido | Neste ambiente |
 |---|---|---|
-| Java | 25 (`maven.compiler.release=25`, Spring Boot 4.1.2) | **21.0.13 — falha em `release version 25 not supported`** |
+| Java | 25 (`maven.compiler.release=25`, Spring Boot 4.1.2) | **Instalado via apt** (`openjdk-25-jdk-headless`, 25.0.5.1). O Java 21 continua como padrão: usar `JAVA_HOME=/usr/lib/jvm/java-25-openjdk-amd64` |
 | Maven | Wrapper (`mvnw`) baixa o 3.9.5 | OK (Maven Central acessível) |
 | Banco SQLite | gerado via Flyway | **OK** — `calculadora/db/calculadora-pro.db` (5,6 MB, 74 migrações, última V0074 de 26/11/2026) |
-| Download de JDK | Adoptium etc. | Bloqueado pelo proxy (HTTP 403) |
+| Download de JDK | Adoptium etc. | Bloqueado pelo proxy (HTTP 403); o apt do Ubuntu funciona |
 
 Comandos (raiz do repositório):
 
 ```bash
 mkdir -p ./calculadora/db
 ./mvnw flyway:migrate -Dflyway.configFiles=./flyway/flyway-pro.conf --batch-mode --errors
-./mvnw spring-boot:run -Dspring-boot.run.profiles=offline   # exige Java 25
+export JAVA_HOME=/usr/lib/jvm/java-25-openjdk-amd64 PATH=$JAVA_HOME/bin:$PATH
+./mvnw -DskipTests package
+java -Dspring.profiles.active=offline -jar target/api-regime-geral.jar   # sobe em ~10 s
 ```
+
+Instalação do JDK em ambiente Ubuntu 24.04: `apt-get update && apt-get install -y openjdk-25-jdk-headless`.
 
 Base URL: `http://localhost:8080/api` (context-path `/api`). Swagger: `/api/swagger-ui.html`. Sem autenticação (`permitAll`), sessão stateless, CSRF desabilitado.
 
@@ -79,7 +83,32 @@ Base URL: `http://localhost:8080/api` (context-path `/api`). Swagger: `/api/swag
 
 > **Ponto crítico para a Boxer:** a tabela `ALIQUOTA_REFERENCIA` do banco só tem vigência de **2026** (CBS 0,9%, IBS UF 0,1%…). Para 2027 a API **não fornece** a alíquota: ela deve ser enviada em `aliquotasNominais`, e o cálculo sai como `CALCULO_SIMULADO` (header `x-warning-dados-simulados`). Ou seja, os valores de 2027 (CBS 11,2% ou 11,3%, IBS 0,1%) precisam vir de **configuração do sistema** (tabela editável por admin), não do código — e a confirmação pelo Senado/contador é pendência tributária.
 
-## Exemplo (tirado de `docs/exemplos.md`, não executado por nós)
+## Execução real (produto Boxer: eletrodo revestido, NCM 83111000)
+
+Validação prévia: `GET /dados-abertos/classificacoes-tributarias/ncm-aplicavel?cClassTrib=000001&ncm=83111000&dataOcorrenciaFatoGerador=2027-03-10` → `{"valido":true}`.
+As alíquotas abaixo são **valores de teste** (CBS 11,2%, IBS 0,05% + 0,05%), não regra do sistema. O CST/cClassTrib `000/000001` (tributação integral) foi aceito pela API para essa NCM, mas **deve ser confirmado pelo contador**.
+
+Request:
+
+```json
+{"id":"boxer-teste-001","versao":"1.0.0","dhFatoGerador":"2027-03-10T10:00:00-03:00","municipio":3550308,"uf":"SP",
+ "itens":[{"numero":1,"ncm":"83111000","cst":"000","cClassTrib":"000001","baseCalculo":1000.00,"quantidade":10,"unidade":"UN",
+  "aliquotasNominais":{"cbs":11.2,"ibsEstadual":0.05,"ibsMunicipal":0.05}}]}
+```
+
+Response (HTTP 200, header `x-warning-dados-simulados: 6`, `calculoSimulado: true`):
+
+```json
+{"objetos":[{"nObj":1,"tribCalc":{"IBSCBS":{"CST":"000","cClassTrib":"000001","gIBSCBS":{
+  "vBC":"1000.00",
+  "gIBSUF":{"pIBSUF":"0.05","vIBSUF":"0.50"},"gIBSMun":{"pIBSMun":"0.05","vIBSMun":"0.50"},"vIBS":"1.00",
+  "gCBS":{"pCBS":"11.20","vCBS":"112.00"}}, "memoriaCalculo":{"...":"..."}}},"calculoSimulado":true}],
+ "total":{"tribCalc":{"IBSCBSTot":{"vBCIBSCBS":"1000.00","gIBS":{"vIBS":"1.00"},"gCBS":{"vCBS":"112.00"}}}}}
+```
+
+Observação: o cálculo é **por dentro de uma base informada** (`vBC` → imposto); a API não calcula preço de venda. A fórmula de formação de preço (markup, gross-up da base) é decisão da Boxer/contador e não está na API.
+
+## Exemplo (tirado de `docs/exemplos.md`)
 
 Request:
 
